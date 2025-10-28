@@ -8,7 +8,7 @@ import { generateImagePrompt } from '@/ai/flows/generate-image-prompt';
 import type { CaptionResult } from '@/types';
 import { useFirebase, useMemoFirebase } from '@/firebase';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { collection, addDoc, query, where, orderBy, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, query, orderBy, serverTimestamp } from 'firebase/firestore';
 import { useCollection } from '@/firebase';
 
 export function useEmotiCap() {
@@ -16,7 +16,7 @@ export function useEmotiCap() {
   const storage = getStorage();
   
   const captionsQuery = useMemoFirebase(
-    () => user ? query(collection(firestore, 'captions'), where('userId', '==', user.uid), orderBy('createdAt', 'desc')) : null,
+    () => user ? query(collection(firestore, `users/${user.uid}/captions`), orderBy('createdAt', 'desc')) : null,
     [firestore, user]
   );
   const { data: history, isLoading: isHistoryLoading } = useCollection<CaptionResult>(captionsQuery);
@@ -101,7 +101,7 @@ export function useEmotiCap() {
         userId: user.uid,
       };
 
-      const docRef = await addDoc(collection(firestore, 'captions'), {
+      const docRef = await addDoc(collection(firestore, `users/${user.uid}/captions`), {
         ...newResult,
         createdAt: serverTimestamp(),
       });

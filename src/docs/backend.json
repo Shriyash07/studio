@@ -134,27 +134,7 @@
         }
       },
       {
-        "path": "/users/{userId}/images/{imageId}",
-        "definition": {
-          "entityName": "Image",
-          "schema": {
-            "$ref": "#/backend/entities/Image"
-          },
-          "description": "Stores images uploaded by the user. Path-based ownership is enforced; only the user with the matching userId can access these images.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user who owns the image."
-            },
-            {
-              "name": "imageId",
-              "description": "The unique identifier for the image."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/images/{imageId}/captions/{captionId}",
+        "path": "/users/{userId}/captions/{captionId}",
         "definition": {
           "entityName": "Caption",
           "schema": {
@@ -165,10 +145,6 @@
             {
               "name": "userId",
               "description": "The unique identifier for the user who owns the image and caption."
-            },
-            {
-              "name": "imageId",
-              "description": "The unique identifier for the image to which the caption belongs."
             },
             {
               "name": "captionId",
