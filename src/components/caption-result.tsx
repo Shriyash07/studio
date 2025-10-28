@@ -7,6 +7,8 @@ import Image from 'next/image';
 import { Sparkles, Image as ImageIcon, Copy } from 'lucide-react';
 import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
+import { Textarea } from './ui/textarea';
+import { Label } from './ui/label';
 
 type CaptionResultDisplayProps = {
   result: CaptionResult | null;
@@ -59,8 +61,27 @@ function ResultCard({ result }: { result: CaptionResult }) {
               AI-powered with an emotional touch.
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex-grow">
+          <CardContent className="flex-grow space-y-4">
             <p className="text-lg leading-relaxed">{result.emotionalCaption}</p>
+            {result.imageGenerationPrompt && (
+              <div className="space-y-2">
+                <Label htmlFor="image-prompt">AI Image Prompt</Label>
+                <Textarea
+                  id="image-prompt"
+                  readOnly
+                  value={result.imageGenerationPrompt}
+                  className="h-24 resize-none bg-muted"
+                />
+                 <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleCopy(result.imageGenerationPrompt || '', 'Image Prompt')}
+                  >
+                    <Copy className="mr-2 h-4 w-4" />
+                    Copy Prompt
+                  </Button>
+              </div>
+            )}
           </CardContent>
           <CardFooter>
              <Button
@@ -91,10 +112,17 @@ function LoadingState() {
             <Skeleton className="h-8 w-3/4" />
             <Skeleton className="h-4 w-1/2" />
           </CardHeader>
-          <CardContent className="space-y-2">
-            <Skeleton className="h-6 w-full" />
-            <Skeleton className="h-6 w-full" />
-            <Skeleton className="h-6 w-3/4" />
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Skeleton className="h-6 w-full" />
+              <Skeleton className="h-6 w-full" />
+              <Skeleton className="h-6 w-3/4" />
+            </div>
+            <div className="space-y-2">
+                <Skeleton className="h-4 w-1/4" />
+                <Skeleton className="h-24 w-full" />
+                <Skeleton className="h-9 w-32" />
+            </div>
           </CardContent>
         </div>
       </div>

@@ -2,7 +2,9 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { generateEmotionalCaption } from '@/ai/flows/generate-initial-caption';
+import { addEmotionalToneToCaption } from '@/ai/flows/add-emotional-tone-to-caption';
+import { generateImagePrompt } from '@/ai/flows/generate-image-prompt';
+import { generateEmotionalCaption as generateInitialCaption } from '@/ai/flows/generate-initial-caption';
 import type { CaptionResult } from '@/types';
 import { useFirebase, useMemoFirebase } from '@/firebase';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
@@ -17,7 +19,7 @@ export function useEmotiCap() {
     () => user ? query(collection(firestore, `users/${user.uid}/captions`), orderBy('createdAt', 'desc')) : null,
     [firestore, user]
   );
-  const { data: history, isLoading: isHistoryLoading } = useCollection<Omit<CaptionResult, 'initialCaption' | 'imageGenerationPrompt'>>(captionsQuery);
+  const { data: history, isLoading: isHistoryLoading } = useCollection<CaptionResult>(captionsQuery);
 
   const [currentResult, setCurrentResult] = useState<CaptionResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -63,29 +65,37 @@ export function useEmotiCap() {
 
     try {
       const photoDataUri = await handleFileToDataUri(file);
-
+      
       const tempId = `temp-${Date.now()}`;
-      const tempResult: Omit<CaptionResult, 'id' | 'createdAt' | 'imageStoragePath'> = {
+      const tempResult: Omit<CaptionResult, 'id' | 'createdAt' | 'imageStoragePath' | 'imageGenerationPrompt'> = {
         imageUrl: photoDataUri,
         imageHint: 'uploaded image',
         emotionalCaption: 'Generating...',
         userId: user.uid,
       };
-      setCurrentResult({ ...tempResult, id: tempId, createdAt: new Date(), imageStoragePath: '' });
+      setCurrentResult({ ...tempResult, id: tempId, createdAt: new Date(), imageStoragePath: '', imageGenerationPrompt: 'Generating...' });
 
       const [
         { downloadURL, storagePath },
-        { emotionalCaption },
+        { emotionalCaption: initialCaption },
+        { imageGenerationPrompt },
       ] = await Promise.all([
         uploadImage(file, user.uid),
-        generateEmotionalCaption({ photoDataUri }),
+        generateInitialCaption({ photoDataUri }),
+        generateImagePrompt({ imageDataUri: photoDataUri }),
       ]);
+
+      const { emotionalCaption } = await addEmotionalToneToCaption({
+        imageDataUri: photoDataUri,
+        caption: initialCaption,
+      });
       
       const newResult: Omit<CaptionResult, 'id' | 'createdAt'> = {
         imageUrl: downloadURL,
         imageStoragePath: storagePath,
         imageHint: 'user image',
         emotionalCaption,
+        imageGenerationPrompt,
         userId: user.uid,
       };
 
