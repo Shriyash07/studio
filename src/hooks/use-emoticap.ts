@@ -79,7 +79,7 @@ export function useEmotiCap() {
       };
       setCurrentResult({ ...tempResult, id: tempId, createdAt: new Date() });
 
-      // Run image upload and all AI calls in parallel
+      // Run independent tasks in parallel
       const [
         { downloadURL, storagePath },
         { caption: initialCaption },
@@ -90,7 +90,7 @@ export function useEmotiCap() {
         generateImagePrompt({ imageDataUri: photoDataUri }),
       ]);
       
-      // The emotional caption depends on the initial caption, so it runs after
+      // Now run the dependent task
       const { emotionalCaption } = await addEmotionalToneToCaption({
         imageDataUri: photoDataUri,
         caption: initialCaption,
