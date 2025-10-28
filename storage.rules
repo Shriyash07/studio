@@ -1,0 +1,12 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Match any file in the 'images' folder
+    match /images/{userId}/{allPaths=**} {
+      // Allow read (get, list) and write (create) access only if the
+      // requesting user's ID matches the {userId} in the path.
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}
