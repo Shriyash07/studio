@@ -84,7 +84,7 @@ export function LoginForm() {
                 <FormItem>
                   <FormLabel>Email or Username</FormLabel>
                   <FormControl>
-                    <Input placeholder="you@example.com or your_username" {...field} />
+                    <Input placeholder="Email or Username" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
