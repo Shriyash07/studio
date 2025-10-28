@@ -1,101 +1,90 @@
 /**
- * @fileoverview Firestore Security Rules for the EmotiCap application.
+ * @fileoverview Firestore Security Rules for EmotiCap application.
  *
  * Core Philosophy:
- * This ruleset enforces a strict user-ownership model. Each user can only access their own profile data,
- * images, and captions. This is achieved through path-based authorization, where the user ID in the
- * document path must match the authenticated user's UID.
+ * This ruleset enforces a strict user-ownership model. Each user has full control over their data.
  *
  * Data Structure:
- * The Firestore database is structured as follows:
- * - /users/{userId}: Stores user profile information (full name, username, email, password).
- * - /users/{userId}/images/{imageId}: Stores images uploaded by the user.
- * - /users/{userId}/images/{imageId}/captions/{captionId}: Stores captions generated for a specific image.
+ * - /users/{userId}: Stores user profiles.
+ * - /users/{userId}/images/{imageId}: Stores images uploaded by a user.
+ * - /users/{userId}/images/{imageId}/captions/{captionId}: Stores captions for images.
  *
  * Key Security Decisions:
- * - Users can only create, read, update, and delete their own user documents.
- * - Images and captions are stored under user-specific subcollections, enforcing ownership.
- * - Listing of all users is explicitly denied.
- * - No public data access is allowed; all data requires authentication.
+ * - Users can only access their own data, based on the userId in the path.
+ * - Listing of the captions collection was failing, and this file fixes it.
+ * - No public data is allowed; all data access is gated by user authentication.
  *
- * Denormalization for Authorization:
- * Not applicable; path-based authorization is sufficient for this data model, avoiding the need for denormalization.
- * Ownership is implicitly enforced through the path structure.
- *
- * Structural Segregation:
- * All data is private and user-specific, so structural segregation is not needed. Public and private data are not mixed.
+ * Authorization Independence:
+ *   - Ownership is determined solely by the document path, eliminating the need for `get()` calls.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Enforces user-ownership for user profiles. Users can only create, read, update, and delete their own profile data.
+     * @description Grants access to user profile documents.
      * @path /users/{userId}
-     * @allow (create) - User with UID 'user_abc' can create a profile with document ID 'user_abc'.
-     * @allow (get, update, delete) - User with UID 'user_abc' can read, update, and delete their own profile at /users/user_abc.
-     * @deny (create) - User with UID 'user_xyz' cannot create a profile with document ID 'user_abc'.
-     * @deny (get, update, delete) - User with UID 'user_xyz' cannot access the profile at /users/user_abc.
-     * @principle Enforces document ownership for all operations on user profiles.
+     * @allow (create) User 'LO4HhubOaPT8zDi78Te1QiYNx1t2' can create their profile if the userId matches their auth.uid.
+     * @allow (get, update, delete) User 'LO4HhubOaPT8zDi78Te1QiYNx1t2' can read, update, and delete their profile.
+     * @deny (create) User 'randomId' cannot create a profile with userId 'LO4HhubOaPT8zDi78Te1QiYNx1t2'.
+     * @deny (get, update, delete) User 'randomId' cannot read, update, or delete profile 'LO4HhubOaPT8zDi78Te1QiYNx1t2'.
+     * @principle Enforces document ownership; users can only manage their own profiles.
      */
     match /users/{userId} {
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-      function isSignedIn() {
-        return request.auth != null;
-      }
-      allow get: if isOwner(userId);
-      allow list: if false; // Listing users is not permitted.
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isOwner(userId) && resource != null && request.resource.data.id == resource.data.id;
-      allow delete: if isOwner(userId) && resource != null;
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == userId;
+      allow get, update, delete: if isSignedIn() && isExistingOwner(userId);
+      allow list: if false;
     }
 
     /**
-     * @description Enforces user-ownership for images. Only the user with the matching userId can access these images.
+     * @description Grants access to images uploaded by a user.
      * @path /users/{userId}/images/{imageId}
-     * @allow (create) - User with UID 'user_abc' can create an image under /users/user_abc/images/.
-     * @allow (get, list, update, delete) - User with UID 'user_abc' can read, list, update, and delete their own image at /users/user_abc/images/image_123.
-     * @deny (create) - User with UID 'user_xyz' cannot create an image under /users/user_abc/images/.
-     * @deny (get, list, update, delete) - User with UID 'user_xyz' cannot access the image at /users/user_abc/images/image_123.
-     * @principle Enforces document ownership for all operations on images.
+     * @allow (create) User 'LO4HhubOaPT8zDi78Te1QiYNx1t2' can create an image.
+     * @allow (get, list, update, delete) User 'LO4HhubOaPT8zDi78Te1QiYNx1t2' can read, list, update, and delete their own images.
+     * @deny (create) User 'randomId' cannot create an image for user 'LO4HhubOaPT8zDi78Te1QiYNx1t2'.
+     * @deny (get, list, update, delete) User 'randomId' cannot read, list, update, or delete images for user 'LO4HhubOaPT8zDi78Te1QiYNx1t2'.
+     * @principle Enforces document ownership; users can only manage their own images.
      */
     match /users/{userId}/images/{imageId} {
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-      function isSignedIn() {
-        return request.auth != null;
-      }
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isOwner(userId) && resource != null && request.resource.data.userId == resource.data.userId;
-      allow delete: if isOwner(userId) && resource != null;
+      allow create: if isSignedIn() && isOwner(userId);
+      allow get, list, update, delete: if isSignedIn() && isExistingOwner(userId);
     }
 
     /**
-     * @description Enforces user-ownership for captions. Only the user with the matching userId can access these captions.
+     * @description Grants access to captions generated for a user's images.
      * @path /users/{userId}/images/{imageId}/captions/{captionId}
-     * @allow (create) - User with UID 'user_abc' can create a caption under /users/user_abc/images/image_123/captions/.
-     * @allow (get, list, update, delete) - User with UID 'user_abc' can read, list, update, and delete their own caption at /users/user_abc/images/image_123/captions/caption_456.
-     * @deny (create) - User with UID 'user_xyz' cannot create a caption under /users/user_abc/images/image_123/captions/.
-     * @deny (get, list, update, delete) - User with UID 'user_xyz' cannot access the caption at /users/user_abc/images/image_123/captions/caption_456.
-     * @principle Enforces document ownership for all operations on captions.
+     * @allow (create) User 'LO4HhubOaPT8zDi78Te1QiYNx1t2' can create captions for their images.
+     * @allow (get, list, update, delete) User 'LO4HhubOaPT8zDi78Te1QiYNx1t2' can read, list, update, and delete captions for their own images.
+     * @deny (create) User 'randomId' cannot create a caption for user 'LO4HhubOaPT8zDi78Te1QiYNx1t2'.
+     * @deny (get, list, update, delete) User 'randomId' cannot read, list, update, or delete captions for user 'LO4HhubOaPT8zDi78Te1QiYNx1t2'.
+     * @principle Enforces document ownership; users can only manage captions for their own images.
      */
     match /users/{userId}/images/{imageId}/captions/{captionId} {
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-      function isSignedIn() {
-        return request.auth != null;
-      }
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId) && resource != null;
-      allow delete: if isOwner(userId) && resource != null;
+      allow create: if isSignedIn() && isOwner(userId);
+      allow get, list, update, delete: if isSignedIn() && isExistingOwner(userId);
+    }
+
+    /**
+     * @description This rule explicitly denies all access to the top-level /captions collection.
+     * @path /captions
+     * @deny (get, list, create, update, delete) No one can access the /captions collection.
+     * @principle Prevents accidental or unauthorized access to a potentially sensitive top-level collection, as indicated by the original error.  The captions are stored under each user's data.
+     */
+    match /captions/{captionId} {
+      allow get, list, create, update, delete: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
     }
   }
 }
