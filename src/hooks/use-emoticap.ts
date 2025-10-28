@@ -6,7 +6,7 @@ import { generateInitialCaption } from '@/ai/flows/generate-initial-caption';
 import { addEmotionalToneToCaption } from '@/ai/flows/add-emotional-tone-to-caption';
 import { generateImagePrompt } from '@/ai/flows/generate-image-prompt';
 import type { CaptionResult } from '@/types';
-import { useFirebase } from '@/firebase';
+import { useFirebase, useMemoFirebase } from '@/firebase';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { collection, addDoc, query, where, orderBy, serverTimestamp } from 'firebase/firestore';
 import { useCollection } from '@/firebase';
@@ -15,8 +15,11 @@ export function useEmotiCap() {
   const { user, firestore } = useFirebase();
   const storage = getStorage();
   
-  const captionsQuery = user ? query(collection(firestore, 'captions'), where('userId', '==', user.uid), orderBy('createdAt', 'desc')) : null;
-  const { data: history, isLoading: isHistoryLoading } = useCollection<CaptionResult>(captionsQuery as any);
+  const captionsQuery = useMemoFirebase(
+    () => user ? query(collection(firestore, 'captions'), where('userId', '==', user.uid), orderBy('createdAt', 'desc')) : null,
+    [firestore, user]
+  );
+  const { data: history, isLoading: isHistoryLoading } = useCollection<CaptionResult>(captionsQuery);
 
   const [currentResult, setCurrentResult] = useState<CaptionResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
