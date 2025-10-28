@@ -7,6 +7,7 @@ export type CaptionResult = {
   imageHint: string;
   initialCaption: string;
   emotionalCaption: string;
+  imageGenerationPrompt: string;
   createdAt: Date | Timestamp;
   userId: string;
 };

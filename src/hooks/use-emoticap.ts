@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { generateInitialCaption } from '@/ai/flows/generate-initial-caption';
 import { addEmotionalToneToCaption } from '@/ai/flows/add-emotional-tone-to-caption';
+import { generateImagePrompt } from '@/ai/flows/generate-image-prompt';
 import type { CaptionResult } from '@/types';
 import { useFirebase } from '@/firebase';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
@@ -69,6 +70,7 @@ export function useEmotiCap() {
         imageHint: 'uploaded image',
         initialCaption: '',
         emotionalCaption: 'Generating...',
+        imageGenerationPrompt: 'Generating...',
         userId: user.uid,
       };
       setCurrentResult({ ...tempResult, id: tempId, createdAt: new Date() });
@@ -82,12 +84,17 @@ export function useEmotiCap() {
         caption: initialCaption,
       });
 
+      const { imageGenerationPrompt } = await generateImagePrompt({
+        imageDataUri: photoDataUri,
+      });
+
       const newResult: Omit<CaptionResult, 'id' | 'createdAt'> = {
         imageUrl: downloadURL,
         imageStoragePath: storagePath,
         imageHint: 'user image',
         initialCaption,
         emotionalCaption,
+        imageGenerationPrompt,
         userId: user.uid,
       };
 

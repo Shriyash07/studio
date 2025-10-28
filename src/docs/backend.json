@@ -1,0 +1,183 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the EmotiCap application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "The user's full name."
+        },
+        "username": {
+          "type": "string",
+          "description": "The user's username, used for login."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address, also used for login.",
+          "format": "email"
+        },
+        "password": {
+          "type": "string",
+          "description": "Hashed password for the user. Should be stored securely."
+        }
+      },
+      "required": [
+        "id",
+        "fullName",
+        "username",
+        "email",
+        "password"
+      ]
+    },
+    "Image": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Image",
+      "type": "object",
+      "description": "Represents an image uploaded by a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the image."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Image)"
+        },
+        "storageUrl": {
+          "type": "string",
+          "description": "URL of the image stored in Firebase Storage."
+        },
+        "uploadTimestamp": {
+          "type": "string",
+          "description": "Timestamp of when the image was uploaded.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "storageUrl",
+        "uploadTimestamp"
+      ]
+    },
+    "Caption": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Caption",
+      "type": "object",
+      "description": "Represents a generated caption for an image.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the caption."
+        },
+        "imageId": {
+          "type": "string",
+          "description": "Reference to Image. (Relationship: Image 1:N Caption)"
+        },
+        "generatedText": {
+          "type": "string",
+          "description": "The generated caption text."
+        },
+        "emotionTag": {
+          "type": "string",
+          "description": "The detected emotion tag for the image."
+        },
+        "generationTimestamp": {
+          "type": "string",
+          "description": "Timestamp of when the caption was generated.",
+          "format": "date-time"
+        },
+        "imageGenerationPrompt": {
+          "type": "string",
+          "description": "A descriptive prompt for recreating the image with a text-to-image AI."
+        }
+      },
+      "required": [
+        "id",
+        "imageId",
+        "generatedText",
+        "emotionTag",
+        "generationTimestamp",
+        "imageGenerationPrompt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles. The userId parameter corresponds to the Firebase Auth UID.  This collection stores all user login credentials.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user, matching the Firebase Auth UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/images/{imageId}",
+        "definition": {
+          "entityName": "Image",
+          "schema": {
+            "$ref": "#/backend/entities/Image"
+          },
+          "description": "Stores images uploaded by the user. Path-based ownership is enforced; only the user with the matching userId can access these images.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user who owns the image."
+            },
+            {
+              "name": "imageId",
+              "description": "The unique identifier for the image."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/images/{imageId}/captions/{captionId}",
+        "definition": {
+          "entityName": "Caption",
+          "schema": {
+            "$ref": "#/backend/entities/Caption"
+          },
+          "description": "Stores captions generated for a specific image.  Path-based ownership; only the user with the matching userId can access these captions.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user who owns the image and caption."
+            },
+            {
+              "name": "imageId",
+              "description": "The unique identifier for the image to which the caption belongs."
+            },
+            {
+              "name": "captionId",
+              "description": "The unique identifier for the caption."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure security, scalability, and ease of debugging, adhering to the principles of Authorization Independence, Clarity of Intent, DBAC, and QAPs. It leverages Structural Segregation and Access Modeling to achieve these goals.\n\nUsers are stored in a top-level `/users` collection, which is unusual but allows us to disable email verification. User-owned data (images and captions) are stored in subcollections under each user's document. This enforces clear ownership and simplifies security rules based on path-based authorization.\n\nAuthorization Independence is achieved because the security rules only rely on the `request.auth.uid` and the document path, avoiding costly and insecure `get()` calls to parent documents. Specifically, no denormalization is needed because ownership is implicit in the path `/users/{userId}/images/{imageId}`. The security rules can directly check if `request.auth.uid == userId`.\n\nThe structure also supports required QAPs. Listing images and captions is secure because the rules ensure that only the logged-in user can access their own data in the `/users/{userId}/images` and `/users/{userId}/images/{imageId}/captions` paths. Segregation ensures that all documents within a given collection have the same security posture."
+  }
+}
