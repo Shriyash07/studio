@@ -1,1 +1,5 @@
-// Flows will be imported for their side effects in this file.
+import { config } from 'dotenv';
+config();
+
+import '@/ai/flows/generate-initial-caption.ts';
+import '@/ai/flows/add-emotional-tone-to-caption.ts';

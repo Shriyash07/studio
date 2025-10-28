@@ -1,3 +1,34 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "history-1",
+      "description": "A quiet library with shelves full of books.",
+      "imageUrl": "https://images.unsplash.com/photo-1579370318443-8da816457e3d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxsaWJyYXJ5JTIwYm9va3N8ZW58MHx8fHwxNzYxNTM0ODczfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "library books"
+    },
+    {
+      "id": "history-2",
+      "description": "A person hiking in the mountains during a misty morning.",
+      "imageUrl": "https://images.unsplash.com/photo-1502439502085-ebf78244370a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8bW91bnRhaW4lMjBoaWtlfGVufDB8fHx8MTc2MTU0MTAwM3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "mountain hike"
+    },
+    {
+      "id": "history-3",
+      "description": "A vibrant city street at night with neon lights.",
+      "imageUrl": "https://images.unsplash.com/photo-1708474660686-7a00a0ffe4ac?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxjaXR5JTIwbmlnaHR8ZW58MHx8fHwxNzYxNjAxMjI5fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "city night"
+    },
+    {
+      "id": "history-4",
+      "description": "A close-up of a cat sleeping peacefully.",
+      "imageUrl": "https://images.unsplash.com/photo-1596921825946-d738194fac80?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxzbGVlcGluZyUyMGNhdHxlbnwwfHx8fDE3NjE2MjkyNTB8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "sleeping cat"
+    },
+    {
+      "id": "history-5",
+      "description": "A tropical beach with clear blue water and palm trees.",
+      "imageUrl": "https://images.unsplash.com/photo-1546536582-cdabb1daf509?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHx0cm9waWNhbCUyMGJlYWNofGVufDB8fHx8MTc2MTYyOTI1MHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "tropical beach"
+    }
+  ]
 }
