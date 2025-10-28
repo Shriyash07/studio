@@ -1,26 +1,32 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { generateInitialCaption } from '@/ai/flows/generate-initial-caption';
 import { addEmotionalToneToCaption } from '@/ai/flows/add-emotional-tone-to-caption';
 import type { CaptionResult } from '@/types';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
-
-const initialHistory: CaptionResult[] = PlaceHolderImages.map((img, index) => ({
-  id: img.id,
-  imageUrl: img.imageUrl,
-  imageHint: img.imageHint,
-  emotionalCaption: `A caption reflecting the emotion of: ${img.description}`,
-  createdAt: new Date(Date.now() - index * 1000 * 60 * 60 * 24),
-}));
+import { useFirebase } from '@/firebase';
+import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { collection, addDoc, query, where, orderBy, serverTimestamp } from 'firebase/firestore';
+import { useCollection } from '@/firebase';
 
 export function useEmotiCap() {
-  const [history, setHistory] = useState<CaptionResult[]>(initialHistory);
+  const { user, firestore } = useFirebase();
+  const storage = getStorage();
+  
+  const captionsQuery = user ? query(collection(firestore, 'captions'), where('userId', '==', user.uid), orderBy('createdAt', 'desc')) : null;
+  const { data: history, isLoading: isHistoryLoading } = useCollection<CaptionResult>(captionsQuery as any);
+
   const [currentResult, setCurrentResult] = useState<CaptionResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
+
+  useEffect(() => {
+    if (!currentResult && history && history.length > 0) {
+      setCurrentResult(history[0]);
+    }
+  }, [history, currentResult]);
 
   const handleFileToDataUri = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -31,7 +37,24 @@ export function useEmotiCap() {
     });
   };
 
+  const uploadImage = async (file: File, userId: string): Promise<{ downloadURL: string, storagePath: string }> => {
+    const storagePath = `images/${userId}/${Date.now()}_${file.name}`;
+    const storageRef = ref(storage, storagePath);
+    await uploadBytes(storageRef, file);
+    const downloadURL = await getDownloadURL(storageRef);
+    return { downloadURL, storagePath };
+  };
+
   const generateCaption = useCallback(async (file: File) => {
+    if (!user) {
+        toast({
+            variant: "destructive",
+            title: "Authentication Error",
+            description: "You must be logged in to generate captions.",
+        });
+        return;
+    }
+
     setIsLoading(true);
     setError(null);
     setCurrentResult(null);
@@ -39,17 +62,19 @@ export function useEmotiCap() {
     try {
       const photoDataUri = await handleFileToDataUri(file);
 
-      // Set a temporary result for immediate UI feedback
       const tempId = `temp-${Date.now()}`;
-      const tempResult: CaptionResult = {
-        id: tempId,
+      const tempResult: Omit<CaptionResult, 'id' | 'createdAt'> = {
         imageUrl: photoDataUri,
+        imageStoragePath: '',
         imageHint: 'uploaded image',
-        emotionalCaption: '',
-        createdAt: new Date(),
+        initialCaption: '',
+        emotionalCaption: 'Generating...',
+        userId: user.uid,
       };
-      setCurrentResult(tempResult);
+      setCurrentResult({ ...tempResult, id: tempId, createdAt: new Date() });
 
+      const { downloadURL, storagePath } = await uploadImage(file, user.uid);
+      
       const { caption: initialCaption } = await generateInitialCaption({ photoDataUri });
       
       const { emotionalCaption } = await addEmotionalToneToCaption({
@@ -57,17 +82,21 @@ export function useEmotiCap() {
         caption: initialCaption,
       });
 
-      const newResult: CaptionResult = {
-        ...tempResult,
-        id: `gen-${Date.now()}`,
+      const newResult: Omit<CaptionResult, 'id' | 'createdAt'> = {
+        imageUrl: downloadURL,
+        imageStoragePath: storagePath,
+        imageHint: 'user image',
+        initialCaption,
         emotionalCaption,
+        userId: user.uid,
       };
 
-      setCurrentResult(newResult);
-      setHistory(prev => [newResult, ...prev]);
-
-      // Here you would also upload the file to Firebase Storage
-      // and save the `newResult` data to Firestore.
+      const docRef = await addDoc(collection(firestore, 'captions'), {
+        ...newResult,
+        createdAt: serverTimestamp(),
+      });
+      
+      setCurrentResult({ ...newResult, id: docRef.id, createdAt: new Date() });
 
     } catch (e) {
       const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
@@ -77,20 +106,20 @@ export function useEmotiCap() {
         title: "Caption Generation Failed",
         description: errorMessage,
       });
-      setCurrentResult(null); // Clear temporary result on error
+      setCurrentResult(null);
     } finally {
       setIsLoading(false);
     }
-  }, [toast]);
+  }, [user, storage, firestore, toast]);
 
   const selectHistoryItem = useCallback((item: CaptionResult) => {
     setCurrentResult(item);
   }, []);
 
   return {
-    history,
+    history: history || [],
     currentResult,
-    isLoading,
+    isLoading: isLoading || isHistoryLoading,
     error,
     generateCaption,
     selectHistoryItem,

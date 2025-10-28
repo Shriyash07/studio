@@ -12,6 +12,7 @@ import {
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { formatDistanceToNow } from 'date-fns';
+import { Timestamp } from 'firebase/firestore';
 
 type HistorySidebarProps = {
   history: CaptionResult[];
@@ -20,6 +21,12 @@ type HistorySidebarProps = {
 };
 
 export function HistorySidebar({ history, onSelectItem, selectedItemId }: HistorySidebarProps) {
+
+  const formatDate = (date: Date | Timestamp) => {
+    const jsDate = date instanceof Timestamp ? date.toDate() : date;
+    return formatDistanceToNow(jsDate, { addSuffix: true });
+  }
+
   return (
     <>
       <SidebarHeader className="border-b">
@@ -59,14 +66,14 @@ export function HistorySidebar({ history, onSelectItem, selectedItemId }: Histor
                   data-ai-hint={item.imageHint}
                   width={64}
                   height={48}
-                  className="shrink-0 rounded-md object-cover"
+                  className="shrink-0 rounded-md object-cover bg-muted"
                 />
                 <div className="flex flex-col items-start gap-1 overflow-hidden">
                   <span className="truncate text-sm font-medium">
                     {item.emotionalCaption}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    {formatDistanceToNow(item.createdAt, { addSuffix: true })}
+                    {formatDate(item.createdAt)}
                   </span>
                 </div>
               </SidebarMenuButton>
