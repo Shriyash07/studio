@@ -60,7 +60,7 @@ export function SignupForm({ onSignupSuccess }: SignupFormProps) {
 
       await setDoc(doc(firestore, 'users', user.uid), {
         id: user.uid,
-        fullName: values.fullName,
+        fullName: values.fullName.toUpperCase(),
         username: values.username,
         email: values.email,
         createdAt: serverTimestamp(),
