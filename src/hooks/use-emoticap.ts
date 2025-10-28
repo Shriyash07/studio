@@ -66,6 +66,7 @@ export function useEmotiCap() {
     try {
       const photoDataUri = await handleFileToDataUri(file);
 
+      // Set a temporary result to show loading state immediately
       const tempId = `temp-${Date.now()}`;
       const tempResult: Omit<CaptionResult, 'id' | 'createdAt'> = {
         imageUrl: photoDataUri,
@@ -78,17 +79,21 @@ export function useEmotiCap() {
       };
       setCurrentResult({ ...tempResult, id: tempId, createdAt: new Date() });
 
-      const { downloadURL, storagePath } = await uploadImage(file, user.uid);
+      // Run image upload and all AI calls in parallel
+      const [
+        { downloadURL, storagePath },
+        { caption: initialCaption },
+        { imageGenerationPrompt },
+      ] = await Promise.all([
+        uploadImage(file, user.uid),
+        generateInitialCaption({ photoDataUri }),
+        generateImagePrompt({ imageDataUri: photoDataUri }),
+      ]);
       
-      const { caption: initialCaption } = await generateInitialCaption({ photoDataUri });
-      
+      // The emotional caption depends on the initial caption, so it runs after
       const { emotionalCaption } = await addEmotionalToneToCaption({
         imageDataUri: photoDataUri,
         caption: initialCaption,
-      });
-
-      const { imageGenerationPrompt } = await generateImagePrompt({
-        imageDataUri: photoDataUri,
       });
 
       const newResult: Omit<CaptionResult, 'id' | 'createdAt'> = {
