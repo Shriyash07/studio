@@ -4,7 +4,7 @@ import type { CaptionResult } from '@/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import Image from 'next/image';
-import { Sparkles, Image as ImageIcon, Copy } from 'lucide-react';
+import { Sparkles, Image as ImageIcon, Copy, Loader2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from './ui/textarea';
@@ -16,7 +16,7 @@ type CaptionResultDisplayProps = {
 };
 
 export function CaptionResultDisplay({ result, isLoading }: CaptionResultDisplayProps) {
-  if (isLoading) {
+  if (isLoading && !result) {
     return <LoadingState />;
   }
 
@@ -24,10 +24,15 @@ export function CaptionResultDisplay({ result, isLoading }: CaptionResultDisplay
     return <WelcomeState />;
   }
 
-  return <ResultCard result={result} />;
+  // A specific loading state for when we have a temporary result
+  if (isLoading && result) {
+    return <ResultCard result={result} isProcessing={true} />;
+  }
+
+  return <ResultCard result={result} isProcessing={false} />;
 }
 
-function ResultCard({ result }: { result: CaptionResult }) {
+function ResultCard({ result, isProcessing }: { result: CaptionResult, isProcessing: boolean }) {
   const { toast } = useToast();
 
   const handleCopy = (text: string, type: string) => {
@@ -38,6 +43,9 @@ function ResultCard({ result }: { result: CaptionResult }) {
     });
   };
   
+  const isCaptionLoading = result.emotionalCaption.includes('Generating...') || result.emotionalCaption.includes('Analyzing...');
+  const isPromptLoading = result.imageGenerationPrompt?.includes('Generating...');
+
   return (
     <Card className="overflow-hidden shadow-lg">
       <div className="grid md:grid-cols-2">
@@ -49,6 +57,7 @@ function ResultCard({ result }: { result: CaptionResult }) {
             fill
             className="object-cover"
             sizes="(max-width: 768px) 100vw, 50vw"
+            unoptimized={result.imageUrl.startsWith('data:')} // Prevent Next.js optimization for local data URIs
           />
         </div>
         <div className="flex flex-col">
@@ -62,32 +71,49 @@ function ResultCard({ result }: { result: CaptionResult }) {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex-grow space-y-4">
-            <p className="text-lg leading-relaxed">{result.emotionalCaption}</p>
-            {result.imageGenerationPrompt && (
-              <div className="space-y-2">
-                <Label htmlFor="image-prompt">AI Image Prompt</Label>
-                <Textarea
-                  id="image-prompt"
-                  readOnly
-                  value={result.imageGenerationPrompt}
-                  className="h-24 resize-none bg-muted"
-                />
-                 <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleCopy(result.imageGenerationPrompt || '', 'Image Prompt')}
-                  >
-                    <Copy className="mr-2 h-4 w-4" />
-                    Copy Prompt
-                  </Button>
+            {isCaptionLoading ? (
+              <div className="flex items-center space-x-2 text-lg">
+                <Loader2 className="h-5 w-5 animate-spin" />
+                <span>{result.emotionalCaption}</span>
               </div>
+            ) : (
+              <p className="text-lg leading-relaxed">{result.emotionalCaption}</p>
             )}
+
+            <div className="space-y-2">
+              <Label htmlFor="image-prompt">AI Image Prompt</Label>
+              {isPromptLoading ? (
+                 <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>{result.imageGenerationPrompt}</span>
+                </div>
+              ) : (
+                <>
+                  <Textarea
+                    id="image-prompt"
+                    readOnly
+                    value={result.imageGenerationPrompt || ''}
+                    className="h-24 resize-none bg-muted"
+                  />
+                  <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleCopy(result.imageGenerationPrompt || '', 'Image Prompt')}
+                      disabled={isProcessing || !result.imageGenerationPrompt}
+                    >
+                      <Copy className="mr-2 h-4 w-4" />
+                      Copy Prompt
+                    </Button>
+                </>
+              )}
+            </div>
           </CardContent>
           <CardFooter>
              <Button
                 variant="outline"
                 size="sm"
                 onClick={() => handleCopy(result.emotionalCaption, 'Caption')}
+                disabled={isProcessing || isCaptionLoading}
               >
                 <Copy className="mr-2 h-4 w-4" />
                 Copy Caption
