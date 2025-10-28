@@ -81,31 +81,21 @@
           "type": "string",
           "description": "Reference to Image. (Relationship: Image 1:N Caption)"
         },
-        "generatedText": {
+        "emotionalCaption": {
           "type": "string",
-          "description": "The generated caption text."
-        },
-        "emotionTag": {
-          "type": "string",
-          "description": "The detected emotion tag for the image."
+          "description": "The generated caption text with emotion."
         },
         "generationTimestamp": {
           "type": "string",
           "description": "Timestamp of when the caption was generated.",
           "format": "date-time"
-        },
-        "imageGenerationPrompt": {
-          "type": "string",
-          "description": "A descriptive prompt for recreating the image with a text-to-image AI."
         }
       },
       "required": [
         "id",
         "imageId",
-        "generatedText",
-        "emotionTag",
-        "generationTimestamp",
-        "imageGenerationPrompt"
+        "emotionalCaption",
+        "generationTimestamp"
       ]
     }
   },

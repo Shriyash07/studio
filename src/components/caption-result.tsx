@@ -4,10 +4,9 @@ import type { CaptionResult } from '@/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import Image from 'next/image';
-import { Sparkles, Image as ImageIcon, Wand2, Copy } from 'lucide-react';
+import { Sparkles, Image as ImageIcon, Copy } from 'lucide-react';
 import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Separator } from './ui/separator';
 
 type CaptionResultDisplayProps = {
   result: CaptionResult | null;
@@ -75,32 +74,6 @@ function ResultCard({ result }: { result: CaptionResult }) {
           </CardFooter>
         </div>
       </div>
-       {result.imageGenerationPrompt && (
-        <>
-          <Separator />
-          <div className="p-6">
-            <CardTitle className="mb-2 flex items-center gap-2 font-headline text-xl">
-              <Wand2 className="h-6 w-6 text-primary" />
-              Image Prompt
-            </CardTitle>
-            <CardDescription className="mb-4">
-              Use this prompt with an AI image generator to create similar images.
-            </CardDescription>
-            <div className="rounded-md border bg-muted/50 p-4">
-                <p className="text-sm font-code leading-relaxed">{result.imageGenerationPrompt}</p>
-            </div>
-            <Button
-                variant="outline"
-                size="sm"
-                className="mt-4"
-                onClick={() => handleCopy(result.imageGenerationPrompt, 'Prompt')}
-              >
-                <Copy className="mr-2 h-4 w-4" />
-                Copy Prompt
-            </Button>
-          </div>
-        </>
-      )}
     </Card>
   );
 }
@@ -125,13 +98,6 @@ function LoadingState() {
           </CardContent>
         </div>
       </div>
-       <Separator />
-        <div className="p-6">
-          <Skeleton className="mb-2 h-7 w-1/3" />
-          <Skeleton className="mb-4 h-4 w-2/3" />
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="mt-4 h-9 w-32" />
-        </div>
     </Card>
   );
 }

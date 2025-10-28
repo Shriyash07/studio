@@ -2,9 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { generateInitialCaption } from '@/ai/flows/generate-initial-caption';
-import { addEmotionalToneToCaption } from '@/ai/flows/add-emotional-tone-to-caption';
-import { generateImagePrompt } from '@/ai/flows/generate-image-prompt';
+import { generateEmotionalCaption } from '@/ai/flows/generate-initial-caption';
 import type { CaptionResult } from '@/types';
 import { useFirebase, useMemoFirebase } from '@/firebase';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
@@ -19,7 +17,7 @@ export function useEmotiCap() {
     () => user ? query(collection(firestore, `users/${user.uid}/captions`), orderBy('createdAt', 'desc')) : null,
     [firestore, user]
   );
-  const { data: history, isLoading: isHistoryLoading } = useCollection<CaptionResult>(captionsQuery);
+  const { data: history, isLoading: isHistoryLoading } = useCollection<Omit<CaptionResult, 'initialCaption' | 'imageGenerationPrompt'>>(captionsQuery);
 
   const [currentResult, setCurrentResult] = useState<CaptionResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -66,43 +64,28 @@ export function useEmotiCap() {
     try {
       const photoDataUri = await handleFileToDataUri(file);
 
-      // Set a temporary result to show loading state immediately
       const tempId = `temp-${Date.now()}`;
-      const tempResult: Omit<CaptionResult, 'id' | 'createdAt'> = {
+      const tempResult: Omit<CaptionResult, 'id' | 'createdAt' | 'imageStoragePath'> = {
         imageUrl: photoDataUri,
-        imageStoragePath: '',
         imageHint: 'uploaded image',
-        initialCaption: '',
         emotionalCaption: 'Generating...',
-        imageGenerationPrompt: 'Generating...',
         userId: user.uid,
       };
-      setCurrentResult({ ...tempResult, id: tempId, createdAt: new Date() });
+      setCurrentResult({ ...tempResult, id: tempId, createdAt: new Date(), imageStoragePath: '' });
 
-      // Run independent tasks in parallel
       const [
         { downloadURL, storagePath },
-        { caption: initialCaption },
-        { imageGenerationPrompt },
+        { emotionalCaption },
       ] = await Promise.all([
         uploadImage(file, user.uid),
-        generateInitialCaption({ photoDataUri }),
-        generateImagePrompt({ imageDataUri: photoDataUri }),
+        generateEmotionalCaption({ photoDataUri }),
       ]);
       
-      // Now run the dependent task
-      const { emotionalCaption } = await addEmotionalToneToCaption({
-        imageDataUri: photoDataUri,
-        caption: initialCaption,
-      });
-
       const newResult: Omit<CaptionResult, 'id' | 'createdAt'> = {
         imageUrl: downloadURL,
         imageStoragePath: storagePath,
         imageHint: 'user image',
-        initialCaption,
         emotionalCaption,
-        imageGenerationPrompt,
         userId: user.uid,
       };
 

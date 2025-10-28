@@ -1,51 +1,57 @@
 'use server';
 
 /**
- * @fileOverview A flow for generating an initial caption for an uploaded image.
+ * @fileOverview A flow for generating an emotional caption for an uploaded image.
  *
- * - generateInitialCaption - A function that generates the initial caption for an image.
- * - GenerateInitialCaptionInput - The input type for the generateInitialCaption function.
- * - GenerateInitialCaptionOutput - The return type for the generateInitialCaption function.
+ * - generateEmotionalCaption - A function that generates the emotional caption for an image.
+ * - GenerateEmotionalCaptionInput - The input type for the generateEmotionalCaption function.
+ * - GenerateEmotionalCaptionOutput - The return type for the generateEmotionalCaption function.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
-const GenerateInitialCaptionInputSchema = z.object({
+const GenerateEmotionalCaptionInputSchema = z.object({
   photoDataUri: z
     .string()
     .describe(
       "A photo, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
     ),
 });
-export type GenerateInitialCaptionInput = z.infer<typeof GenerateInitialCaptionInputSchema>;
+export type GenerateEmotionalCaptionInput = z.infer<typeof GenerateEmotionalCaptionInputSchema>;
 
-const GenerateInitialCaptionOutputSchema = z.object({
-  caption: z.string().describe('The generated caption for the image.'),
+const GenerateEmotionalCaptionOutputSchema = z.object({
+  emotionalCaption: z.string().describe('The generated caption with emotional tone.'),
 });
-export type GenerateInitialCaptionOutput = z.infer<typeof GenerateInitialCaptionOutputSchema>;
+export type GenerateEmotionalCaptionOutput = z.infer<typeof GenerateEmotionalCaptionOutputSchema>;
 
-export async function generateInitialCaption(
-  input: GenerateInitialCaptionInput
-): Promise<GenerateInitialCaptionOutput> {
-  return generateInitialCaptionFlow(input);
+export async function generateEmotionalCaption(
+  input: GenerateEmotionalCaptionInput
+): Promise<GenerateEmotionalCaptionOutput> {
+  return generateEmotionalCaptionFlow(input);
 }
 
-const generateInitialCaptionPrompt = ai.definePrompt({
-  name: 'generateInitialCaptionPrompt',
-  input: {schema: GenerateInitialCaptionInputSchema},
-  output: {schema: GenerateInitialCaptionOutputSchema},
-  prompt: `Generate a concise and engaging caption for the following image. Be creative and describe what you see. Use no more than 50 words.\n\nImage: {{media url=photoDataUri}}`,
+const generateEmotionalCaptionPrompt = ai.definePrompt({
+  name: 'generateEmotionalCaptionPrompt',
+  input: {schema: GenerateEmotionalCaptionInputSchema},
+  output: {schema: GenerateEmotionalCaptionOutputSchema},
+  prompt: `You are an AI assistant designed to write creative and emotional image captions.
+  
+Analyze the image provided to identify the predominant emotion or mood.
+
+Based on the identified emotion, generate a concise and engaging caption that reflects that emotional tone. Use no more than 50 words.
+
+Image: {{media url=photoDataUri}}`,
 });
 
-const generateInitialCaptionFlow = ai.defineFlow(
+const generateEmotionalCaptionFlow = ai.defineFlow(
   {
-    name: 'generateInitialCaptionFlow',
-    inputSchema: GenerateInitialCaptionInputSchema,
-    outputSchema: GenerateInitialCaptionOutputSchema,
+    name: 'generateEmotionalCaptionFlow',
+    inputSchema: GenerateEmotionalCaptionInputSchema,
+    outputSchema: GenerateEmotionalCaptionOutputSchema,
   },
   async input => {
-    const {output} = await generateInitialCaptionPrompt(input);
+    const {output} = await generateEmotionalCaptionPrompt(input);
     return output!;
   }
 );
