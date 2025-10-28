@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/sidebar';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
-import { formatDistanceToNow } from 'date-fns';
+import { formatDistanceToNow, isValid } from 'date-fns';
 import { Timestamp } from 'firebase/firestore';
 
 type HistorySidebarProps = {
@@ -23,7 +23,11 @@ type HistorySidebarProps = {
 export function HistorySidebar({ history, onSelectItem, selectedItemId }: HistorySidebarProps) {
 
   const formatDate = (date: Date | Timestamp) => {
+    if (!date) return 'Just now';
     const jsDate = date instanceof Timestamp ? date.toDate() : date;
+    if (!isValid(jsDate)) {
+      return 'Processing...';
+    }
     return formatDistanceToNow(jsDate, { addSuffix: true });
   }
 
@@ -67,6 +71,7 @@ export function HistorySidebar({ history, onSelectItem, selectedItemId }: Histor
                   width={64}
                   height={48}
                   className="shrink-0 rounded-md object-cover bg-muted"
+                  unoptimized={item.imageUrl.startsWith('data:')}
                 />
                 <div className="flex flex-col items-start gap-1 overflow-hidden">
                   <span className="truncate text-sm font-medium">

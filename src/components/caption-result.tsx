@@ -108,7 +108,7 @@ function ResultCard({ result, isProcessing }: { result: CaptionResult, isProcess
               )}
             </div>
           </CardContent>
-          <CardFooter>
+          <CardFooter className="flex-wrap gap-2">
              <Button
                 variant="outline"
                 size="sm"
